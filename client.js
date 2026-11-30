@@ -200,6 +200,12 @@
 .dsh-todo-detail-head button:hover{color:${C.text}}
 .dsh-todo-detail-body{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .dsh-todo-field{display:flex;flex-direction:column;gap:4px}
+.dsh-todo-subtask-list{display:flex;flex-direction:column;gap:4px}
+.dsh-todo-subtask-row{display:flex;align-items:center;gap:6px}
+.dsh-todo-subtask-row input{flex:1;min-width:0}
+.dsh-todo-subtask-remove{border:0;background:transparent;color:${C.dim};cursor:pointer;font-size:12px;padding:2px 4px}
+.dsh-todo-subtask-add{align-self:flex-start;border:1px dashed ${C.border};background:transparent;color:${C.dim};border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;margin-top:2px}
+.dsh-todo-subtask-add:hover{color:${C.accent};border-color:${C.accent}}
 .dsh-todo-field label{font-size:11px;color:${C.dim}}
 .dsh-todo-field input,.dsh-todo-field textarea,.dsh-todo-field select{width:100%;box-sizing:border-box;background:transparent;border:1px solid ${C.border};border-radius:6px;color:${C.text};font-size:12.5px;padding:6px 8px;font-family:inherit;outline:none}
 .dsh-todo-field input:focus,.dsh-todo-field textarea:focus,.dsh-todo-field select:focus{border-color:${C.accent}}
@@ -848,7 +854,7 @@
             dueLocal: '',
             startLocal: '',
             tags: '',
-            subtasks: '',
+            subtasks: [''],
             repeat: '',
             weekdays: [],
           })
@@ -1049,7 +1055,7 @@
             dueAt,
             startAt,
             tags: createDraft.tags,
-            subtasks: createDraft.subtasks.split(/[,，\n]+/).map(item => item.trim()).filter(Boolean),
+            subtasks: createDraft.subtasks.map(item => item.trim()).filter(Boolean),
             recurrence: createDraft.repeat === ''
               ? null
               : { kind: createDraft.repeat, weekdays: createDraft.repeat === 'weekly' ? createDraft.weekdays : undefined },
@@ -2574,13 +2580,44 @@
                   onChange: event => setCreateDraft(current => ({ ...current, notes: event.target.value })),
                 })),
               h('div', { className: 'dsh-todo-field' },
-                h('label', { htmlFor: 'dsh-todo-create-subtasks' }, '子任务'),
-                h('textarea', {
-                  id: 'dsh-todo-create-subtasks',
-                  value: createDraft.subtasks,
-                  placeholder: '一行一个，或用逗号分隔',
-                  onChange: event => setCreateDraft(current => ({ ...current, subtasks: event.target.value })),
-                })),
+                h('label', null, '子任务'),
+                h('div', { className: 'dsh-todo-subtask-list' },
+                  createDraft.subtasks.map((value, index) => h('div', { key: index, className: 'dsh-todo-subtask-row' },
+                    h('input', {
+                      value,
+                      placeholder: `子任务 ${index + 1}`,
+                      'aria-label': `子任务 ${index + 1}`,
+                      onChange: event => setCreateDraft(current => {
+                        const subtasks = [...current.subtasks]
+                        subtasks[index] = event.target.value
+                        return { ...current, subtasks }
+                      }),
+                      onKeyDown: event => {
+                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                          event.preventDefault()
+                          setCreateDraft(current => {
+                            const subtasks = [...current.subtasks]
+                            subtasks.splice(index + 1, 0, '')
+                            return { ...current, subtasks }
+                          })
+                        }
+                      },
+                    }),
+                    h('button', {
+                      type: 'button',
+                      className: 'dsh-todo-subtask-remove',
+                      title: '删除这一行',
+                      'aria-label': `删除子任务 ${index + 1}`,
+                      onClick: () => setCreateDraft(current => ({
+                        ...current,
+                        subtasks: current.subtasks.filter((_, at) => at !== index),
+                      })),
+                    }, '✕')))),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-todo-subtask-add',
+                  onClick: () => setCreateDraft(current => ({ ...current, subtasks: [...current.subtasks, ''] })),
+                }, '＋ 添加子任务')),
               h('div', { className: 'dsh-todo-field' },
                 h('label', { htmlFor: 'dsh-todo-create-list' }, '分类'),
                 h('select', {

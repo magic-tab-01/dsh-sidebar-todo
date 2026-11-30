@@ -856,7 +856,7 @@ export function apply(ctx) {
           tags: { type: 'string', description: 'add/update: comma-separated tags, or empty to clear.' },
           notes: { type: 'string', description: 'add/update: notes.' },
           repeat: { type: 'string', enum: ['', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'], description: 'add/update: repeat preset; needs due.' },
-          subtasks: { type: 'string', description: 'add: comma-separated subtask titles.' },
+          subtasks: { type: 'string', description: 'add: subtask titles, one per line or separated by semicolons.' },
           view: { type: 'string', enum: ['all', 'today', 'upcoming', 'completed'], description: 'list: which tasks.' },
           tag: { type: 'string', description: 'list: filter by one tag.' },
           search: { type: 'string', description: 'list: search title/notes/tags/subtasks.' },
@@ -917,7 +917,7 @@ export function apply(ctx) {
           payload.recurrence = args.repeat === '' ? null : { kind: args.repeat }
         }
         if (args.subtasks !== undefined && typeof args.subtasks === 'string') {
-          payload.subtasks = args.subtasks.split(/[,，]+/).map(item => item.trim()).filter(Boolean)
+          payload.subtasks = args.subtasks.split(/[\n;；]+/).map(item => item.trim()).filter(Boolean)
         }
         const result = (() => {
           try {
