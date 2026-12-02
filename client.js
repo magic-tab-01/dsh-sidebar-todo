@@ -584,7 +584,10 @@
         const [collapsedFolders, setCollapsedFolders] = React.useState([])
         const [selectMode, setSelectMode] = React.useState(false)
         const [selectedIds, setSelectedIds] = React.useState([])
-        const [collapsedSubs, setCollapsedSubs] = React.useState([])
+        // Subtasks start folded on every entry: the page remounts whenever a
+        // session takes the main column, and this keeps coming back from a
+        // conversation from showing every subtask list at once.
+        const [expandedSubs, setExpandedSubs] = React.useState([])
         const [addSubFor, setAddSubFor] = React.useState(null)
         const [subDraft, setSubDraft] = React.useState('')
         const [bulkListId, setBulkListId] = React.useState('')
@@ -1080,7 +1083,7 @@
         }
 
         const startAddSub = id => {
-          setCollapsedSubs(current => current.filter(value => value !== id))
+          setExpandedSubs(current => (current.includes(id) ? current : [...current, id]))
           setAddSubFor(id)
           setSubDraft('')
         }
@@ -1102,7 +1105,7 @@
         }
 
         const toggleSubs = id => {
-          setCollapsedSubs(current => (current.includes(id) ? current.filter(value => value !== id) : [...current, id]))
+          setExpandedSubs(current => (current.includes(id) ? current.filter(value => value !== id) : [...current, id]))
         }
 
         const removeSubtask = item => {
@@ -1594,11 +1597,11 @@
               key: 'subs',
               type: 'button',
               className: 'dsh-todo-subtoggle',
-              'aria-expanded': collapsedSubs.includes(task.id) ? 'false' : 'true',
-              title: collapsedSubs.includes(task.id) ? '展开子任务' : '收起子任务',
+              'aria-expanded': expandedSubs.includes(task.id) ? 'true' : 'false',
+              title: expandedSubs.includes(task.id) ? '收起子任务' : '展开子任务',
               onMouseDown: event => event.stopPropagation(),
               onClick: event => { event.preventDefault(); event.stopPropagation(); toggleSubs(task.id) },
-            }, `${collapsedSubs.includes(task.id) ? '▸' : '▾'} 子任务 ${subDone}/${task.subtasks.length}`),
+            }, `${expandedSubs.includes(task.id) ? '▾' : '▸'} 子任务 ${subDone}/${task.subtasks.length}`),
             task.reminders.length === 0 ? null : (() => {
               const active = task.reminders.filter(reminder => reminder.firedAt === null).length
               return active === 0 ? null : h('span', { key: 'bell', title: '提醒' }, `⏰ ${active}`)
@@ -1684,7 +1687,7 @@
             },
             h('div', { className: `dsh-todo-text${task.status === 'completed' ? ' done' : ''}` }, task.title),
             meta.length === 0 ? null : h('div', { className: 'dsh-todo-meta' }, meta),
-            !collapsedSubs.includes(task.id) && (task.subtasks.length > 0 || addSubFor === task.id)
+            expandedSubs.includes(task.id) && (task.subtasks.length > 0 || addSubFor === task.id)
               ? h('div', { className: 'dsh-todo-inline-subs', onClick: event => event.stopPropagation() },
                 task.subtasks.map(item => h('div', { key: item.id, className: `dsh-todo-inline-sub${item.done ? ' done' : ''}` },
                   h('button', {
